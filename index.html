@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom Letters</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Bloom Letters</h1>
+    <nav><a href="#shop">Bouquets</a><a href="#ideas">Photo Ideas</a><a href="#contact">Contact</a></nav>
+</header>
+
+<main>
+    <section id="shop">
+        <div class="tools">
+            <input id="search" placeholder="Search bouquet">
+            <select id="type"><option value="">All flowers</option></select>
+            <select id="color"><option value="">All colors</option></select>
+            <button id="favs">♥ Favorites</button>
+            <button id="random">Surprise me</button>
+        </div>
+        <div id="grid" class="grid"></div>
+    </section>
+
+    <section id="ideas">
+        <h2>Photo Suggestions</h2>
+        <p>Upload a bouquet photo you like. Saved on this device only.</p>
+        <input id="photo" type="file" accept="image/*">
+        <input id="caption" placeholder="Describe the design">
+        <button id="upload">Add photo</button>
+        <div id="gallery" class="grid"></div>
+    </section>
+
+    <section id="contact">
+        <h2>Contact Us</h2>
+        <form id="form">
+            <input name="name" placeholder="Your name" required>
+            <input name="email" type="email" placeholder="Your email" required>
+            <textarea name="message" placeholder="Your message" required></textarea>
+            <button>Send</button>
+            <p id="status"></p>
+        </form>
+    </section>
+</main>
+
+<div id="viewer" class="overlay">
+    <div class="box">
+        <button class="x" data-close="viewer">✕</button>
+        <h2 id="name"></h2>
+        <div id="big"></div>
+        <div id="editor">
+            <input id="tag" maxlength="14" placeholder="Text on envelope">
+            <input id="greet" placeholder="Greeting">
+            <textarea id="msg" placeholder="Your message"></textarea>
+            <input id="sign" placeholder="Signature">
+            <button id="fav">♥ Favorite</button>
+            <button id="share">Copy gift link</button>
+        </div>
+    </div>
+</div>
+
+<div id="letter" class="overlay">
+    <div class="note">
+        <button class="x" data-close="letter">✕</button>
+        <div class="scroll">
+            <h2 id="outGreet"></h2>
+            <p id="outMsg"></p>
+            <p id="outSign" class="sign"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const types = ["Rose", "Tulip", "Daisy", "Sunflower", "Sakura"];
+const themes = [
+    ["Red", "Scarlet", "#d6134f", "#ff8fab", "#6a26a8"],
+    ["Pink", "Blush", "#f0639a", "#ffd0e2", "#8e3b8f"],
+    ["Purple", "Violet", "#7b35c4", "#d9b8ff", "#4a127e"],
+    ["Blue", "Ocean", "#2f6fd6", "#b8d8ff", "#1c3f80"],
+    ["Yellow", "Sunny", "#f4a900", "#ffe890", "#4f7a3a"],
+    ["White", "Pearl", "#e8cfc0", "#ffffff", "#b06a88"],
+    ["Orange", "Sunset", "#f0641e", "#ffc59a", "#8a3420"],
+    ["Teal", "Mint", "#1fa394", "#c0f5e8", "#12605a"],
+    ["Black", "Midnight", "#3a2b48", "#a58cc0", "#1c1424"],
+    ["Peach", "Peach", "#ff8a78", "#ffe0d2", "#a8506a"]
+];
+const designs = [];
+themes.forEach(([color, title, c1, c2, wrap]) => types.forEach(type => {
+    designs.push({ i: designs.length, type, color, name: `${title} ${type}`, c1, c2, wrap });
+}));
+
+function mix(hex, to, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const part = shift => Math.round(((n >> shift) & 255) * (1 - amount) + to * amount);
+    return `rgb(${part(16)},${part(8)},${part(0)})`;
+}
+
+function gradient(id, top, middle, bottom) {
+    return `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".5" stop-color="${middle}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
+}
+
+function ring(n, d, fill, size, turn) {
+    let s = "";
+    for (let k = 0; k < n; k++) s += `<path d="${d}" fill="${fill}" stroke="#fff8" transform="rotate(${turn + k * 360 / n}) scale(${size})"/>`;
+    return s;
+}
+
+const outer = "M0 10C-32 8-48-20-34-38C-22-52-8-40 0-46C10-52 30-48 36-34C46-16 30 8 0 10Z";
+
+function flower(type, fill) {
+    if (type === "Tulip") return `<path d="M-34-36L-16-16 0-46 16-16 34-36C46 18 22 40 0 40S-46 18-34-36Z" fill="${fill}" stroke="#fff8"/><path d="M0-46C26-12 20 22 0 38-20 22-26-12 0-46Z" fill="${fill}" stroke="#fff"/>`;
+    if (type === "Daisy") return `${ring(16, "M0 0C-11-12-10-40 0-46 10-40 11-12 0 0Z", fill, 1, 0)}<circle r="13" fill="#f4b400"/>`;
+    if (type === "Sunflower") return `${ring(16, "M0 0Q-14-24 0-48 14-24 0 0Z", fill, 1, 0)}${ring(12, "M0 0Q-12-22 0-38 12-22 0 0Z", fill, 1, 15)}<circle r="17" fill="#4a2a12"/><circle r="11" fill="#6b3f1c"/>`;
+    if (type === "Sakura") return `${ring(5, "M0 0C-30-14-28-46-9-44L0-34 9-44C28-46 30-14 0 0Z", fill, 1.05, 0)}<circle r="8" fill="#fbe08a"/>`;
+    let s = ring(6, outer, fill, 1.05, 0) + ring(5, outer, fill, .8, 36) + `<circle r="26" fill="${fill}"/>`;
+    for (let k = 0; k < 10; k++) {
+        const r = 28 - k * 2.5;
+        s += `<path d="M${-r} 0C${-r} ${r * 1.2} ${r} ${r * 1.2} ${r} 0C${r * .6} ${r * .6} ${-r * .6} ${r * .6} ${-r} 0Z" fill="${fill}" stroke="#fff8" transform="rotate(${k * 137})"/>`;
+    }
+    return s;
+}
+
+function bouquet(d, label) {
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 540"><defs>`;
+    s += gradient("ga", d.c2, d.c1, mix(d.c1, 0, .5));
+    s += gradient("gb", mix(d.c2, 255, .6), d.c2, d.c1);
+    s += gradient("gc", "#fff", "#fdeede", "#d9a98c");
+    s += gradient("pd", mix(d.wrap, 255, .2), d.wrap, mix(d.wrap, 0, .5));
+    s += gradient("pl", mix(d.wrap, 255, .75), mix(d.wrap, 255, .35), d.wrap);
+    s += gradient("rb", "#fff8e1", "#e8c36a", "#a67c2e");
+    s += `<pattern id="dt" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.3" fill="#fff" opacity=".45"/></pattern></defs>`;
+    s += `<g fill="url(#pd)" stroke="#fff6"><path d="M200 450L22 190Q55 185 62 150Q95 162 112 112Q150 140 170 90Z"/><path d="M200 450L378 190Q345 185 338 150Q305 162 288 112Q250 140 230 90Z"/><path d="M200 450L100 120Q135 112 150 70Q185 95 205 50Q225 95 260 72Q268 112 305 122Z"/></g>`;
+    [[60, 170], [340, 170], [105, 85], [295, 85], [200, 55], [45, 255], [355, 255]].forEach(([x, y]) => {
+        s += `<path d="M200 380Q200 ${y} ${x} ${y}" fill="none" stroke="#4f7a5c" stroke-width="2.5"/>`;
+        for (let t = .35; t <= 1; t += .11) {
+            const u = 1 - t;
+            const px = u * u * 200 + 2 * u * t * 200 + t * t * x;
+            const py = u * u * 380 + 2 * u * t * y + t * t * y;
+            s += `<ellipse cx="${px}" cy="${py - 10}" rx="9" ry="11" fill="#8fb8a0"/><ellipse cx="${px}" cy="${py + 10}" rx="9" ry="11" fill="#5f8f74"/>`;
+        }
+    });
+    [[200, 118, 1, "ga"], [132, 150, .95, "gb"], [268, 150, .95, "gc"], [85, 215, .9, "gc"], [315, 215, .9, "gb"], [180, 196, 1.05, "gc"], [245, 210, 1.05, "ga"], [130, 248, 1, "ga"], [296, 268, .85, "gc"], [200, 272, 1.15, "gb"]].forEach(([x, y, size, g], k) => {
+        s += `<g transform="translate(${x} ${y}) scale(${size})"><g class="bloom" style="animation-delay:${k * .1}s">${flower(d.type, `url(#${g})`)}</g></g>`;
+    });
+    const left = "M30 225Q110 320 235 330Q205 420 218 450L180 450Q150 340 30 225Z";
+    const right = "M370 225Q290 320 165 330Q195 420 182 450L220 450Q250 340 370 225Z";
+    [left, right].forEach(path => {
+        s += `<path d="${path}" fill="url(#pl)" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 9"/>`;
+    });
+    s += `<path d="${left}${right}" fill="url(#dt)"/><path d="M180 440L220 440 262 525Q235 510 220 530Q200 510 180 530Q165 510 138 525Z" fill="url(#pd)"/>`;
+    s += `<g fill="url(#rb)" stroke="#8a6420"><path d="M192 440C170 470 190 490 150 530L172 524 176 538C205 500 190 475 205 445Z"/><path d="M208 440C232 470 212 492 252 528L230 524 228 538C197 500 212 475 195 445Z"/><path d="M200 438C165 395 112 405 128 440C142 468 182 455 200 438Z"/><path d="M200 438C235 395 288 405 272 440C258 468 218 455 200 438Z"/><rect x="185" y="426" width="30" height="24" rx="9"/></g>`;
+    s += `<g transform="translate(272 378) rotate(10)"><g class="env"><rect x="-48" y="-32" width="96" height="64" rx="6" fill="#fff8ef" stroke="#c9a14a" stroke-width="2"/><path d="M-47-30L0 6 47-30Z" fill="#fdeede" stroke="#c9a14a"/><circle cy="3" r="9" fill="#b0124a"/><text y="25" text-anchor="middle" font-size="13" fill="#6a1b4d">${label}</text></g></g></svg>`;
+    return s;
+}
+
+const cards = designs.map(d => `<button class="card" data-i="${d.i}"><img loading="lazy" decoding="async" width="400" height="540" alt="${d.name}" src="data:image/svg+xml,${encodeURIComponent(bouquet(d, ""))}"><span>${d.name}</span></button>`);
+
+function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
+}
+
+function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+
+let favorites = load("favorites");
+let photos = load("photos");
+let onlyFavs = false;
+let current = designs[0];
+
+types.forEach(t => $("type").add(new Option(t)));
+themes.forEach(t => $("color").add(new Option(t[0])));
+
+function render() {
+    const q = $("search").value.toLowerCase();
+    const list = designs.filter(d => d.name.toLowerCase().includes(q) && (!$("type").value || d.type === $("type").value) && (!$("color").value || d.color === $("color").value) && (!onlyFavs || favorites.includes(d.i)));
+    $("grid").innerHTML = list.map(d => cards[d.i]).join("") || "<p>No bouquet found.</p>";
+}
+
+function update() {
+    const text = document.querySelector("#big text");
+    if (text) text.textContent = $("tag").value;
+    $("fav").textContent = favorites.includes(current.i) ? "♥ Saved" : "♡ Favorite";
+}
+
+function openViewer(d) {
+    current = d;
+    $("name").textContent = d.name;
+    $("big").innerHTML = bouquet(d, "");
+    update();
+    $("viewer").classList.add("show");
+}
+
+$("grid").onclick = e => {
+    const card = e.target.closest(".card");
+    if (card) openViewer(designs[card.dataset.i]);
+};
+["search", "type", "color"].forEach(id => $(id).oninput = render);
+$("favs").onclick = () => {
+    onlyFavs = !onlyFavs;
+    $("favs").classList.toggle("on", onlyFavs);
+    render();
+};
+$("random").onclick = () => openViewer(designs[Math.floor(Math.random() * designs.length)]);
+$("tag").oninput = update;
+$("fav").onclick = () => {
+    favorites = favorites.includes(current.i) ? favorites.filter(i => i !== current.i) : [...favorites, current.i];
+    save("favorites", favorites);
+    update();
+    if (onlyFavs) render();
+};
+
+$("big").onclick = e => {
+    if (!e.target.closest(".env")) return;
+    $("outGreet").textContent = $("greet").value || "My dearest,";
+    $("outMsg").textContent = $("msg").value || "You deserve all the flowers in the world.";
+    $("outSign").textContent = $("sign").value || "-lover";
+    $("letter").classList.add("show");
+};
+
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dataset.close).classList.remove("show"));
+
+$("share").onclick = async () => {
+    const data = { i: current.i, t: $("tag").value, g: $("greet").value, m: $("msg").value, s: $("sign").value };
+    const link = location.href.split("#")[0] + "#gift=" + encodeURIComponent(JSON.stringify(data));
+    try {
+        await navigator.clipboard.writeText(link);
+        $("share").textContent = "Copied!";
+    } catch {
+        prompt("Copy this link:", link);
+    }
+};
+
+function showPhotos() {
+    $("gallery").innerHTML = "";
+    photos.forEach((p, i) => {
+        const fig = document.createElement("figure");
+        const img = new Image();
+        img.src = p.src;
+        const cap = document.createElement("figcaption");
+        cap.textContent = p.text;
+        const del = document.createElement("button");
+        del.textContent = "Remove";
+        del.onclick = () => {
+            photos.splice(i, 1);
+            save("photos", photos);
+            showPhotos();
+        };
+        fig.append(img, cap, del);
+        $("gallery").append(fig);
+    });
+}
+
+$("upload").onclick = () => {
+    const file = $("photo").files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 600 / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        photos.push({ src: canvas.toDataURL("image/jpeg", 0.7), text: $("caption").value });
+        if (!save("photos", photos)) alert("Storage is full. This photo will disappear after refresh.");
+        showPhotos();
+        $("photo").value = $("caption").value = "";
+    };
+    img.src = URL.createObjectURL(file);
+};
+
+const endpoint = "https://formspree.io/f/YOUR_ID";
+
+$("form").onsubmit = async e => {
+    e.preventDefault();
+    if (endpoint.includes("YOUR_ID")) {
+        $("status").textContent = "Contact form is not set up yet.";
+        return;
+    }
+    try {
+        const res = await fetch(endpoint, { method: "POST", body: new FormData($("form")), headers: { Accept: "application/json" } });
+        if (!res.ok) throw new Error();
+        $("form").reset();
+        $("status").textContent = "Message sent. Thank you!";
+    } catch {
+        $("status").textContent = "Sending failed. Please try again.";
+    }
+};
+
+render();
+showPhotos();
+
+if (location.hash.startsWith("#gift=")) {
+    try {
+        const g = JSON.parse(decodeURIComponent(location.hash.slice(6)));
+        $("tag").value = g.t;
+        $("greet").value = g.g;
+        $("msg").value = g.m;
+        $("sign").value = g.s;
+        document.body.classList.add("gift");
+        openViewer(designs[g.i]);
+    } catch {
+        document.body.classList.remove("gift");
+    }
+}
+</script>
+</body>
+</html>
