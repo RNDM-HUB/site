@@ -10,7 +10,7 @@
 <body>
 <header>
     <h1>Bloom Letters</h1>
-    <nav><a href="#shop">Bouquets</a><a href="#ideas">Photo Ideas</a><a href="#contact">Contact</a></nav>
+    <nav><a href="#shop">Bouquets</a><a href="#ideas">Suggestions</a><a href="#contact">Contact</a></nav>
 </header>
 
 <main>
@@ -26,23 +26,21 @@
     </section>
 
     <section id="ideas">
-        <h2>Photo Suggestions</h2>
-        <p>Upload a bouquet photo you like. Saved on this device only.</p>
+        <h2>Suggestion Section</h2>
+        <p>Send us a bouquet design you like.</p>
         <input id="photo" type="file" accept="image/*">
-        <input id="caption" placeholder="Describe the design">
-        <button id="upload">Add photo</button>
-        <div id="gallery" class="grid"></div>
+        <input id="caption" placeholder="Description">
+        <button id="upload">Send on Instagram</button>
+        <p id="sent"></p>
+        <p><a id="dm" target="_blank">Open my Instagram DM</a></p>
     </section>
 
     <section id="contact">
-        <h2>Contact Us</h2>
-        <form id="form">
-            <input name="name" placeholder="Your name" required>
-            <input name="email" type="email" placeholder="Your email" required>
-            <textarea name="message" placeholder="Your message" required></textarea>
-            <button>Send</button>
-            <p id="status"></p>
-        </form>
+        <h2>Contact</h2>
+        <a id="profile" target="_blank" style="display:inline-flex;align-items:center;gap:8px">
+           <svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="18" fill="#7b35c4"/><text x="18" y="25" text-anchor="middle" font-size="22" fill="#fff">@</text></svg>
+            <span id="user"></span>
+        </a>
     </section>
 </main>
 
@@ -74,6 +72,7 @@
 </div>
 
 <script>
+const IG = "yny.void";
 const $ = id => document.getElementById(id);
 const types = ["Rose", "Tulip", "Daisy", "Sunflower", "Sakura"];
 const themes = [
@@ -163,12 +162,7 @@ function load(key) {
     try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
 }
 
-function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
-}
-
 let favorites = load("favorites");
-let photos = load("photos");
 let onlyFavs = false;
 let current = designs[0];
 
@@ -209,7 +203,7 @@ $("random").onclick = () => openViewer(designs[Math.floor(Math.random() * design
 $("tag").oninput = update;
 $("fav").onclick = () => {
     favorites = favorites.includes(current.i) ? favorites.filter(i => i !== current.i) : [...favorites, current.i];
-    save("favorites", favorites);
+    try { localStorage.setItem("favorites", JSON.stringify(favorites)); } catch {}
     update();
     if (onlyFavs) render();
 };
@@ -235,64 +229,30 @@ $("share").onclick = async () => {
     }
 };
 
-function showPhotos() {
-    $("gallery").innerHTML = "";
-    photos.forEach((p, i) => {
-        const fig = document.createElement("figure");
-        const img = new Image();
-        img.src = p.src;
-        const cap = document.createElement("figcaption");
-        cap.textContent = p.text;
-        const del = document.createElement("button");
-        del.textContent = "Remove";
-        del.onclick = () => {
-            photos.splice(i, 1);
-            save("photos", photos);
-            showPhotos();
-        };
-        fig.append(img, cap, del);
-        $("gallery").append(fig);
-    });
-}
+$("profile").href = `https://instagram.com/${IG}`;
+$("dm").href = `https://ig.me/m/${IG}`;
+$("user").textContent = `@${IG}`;
 
-$("upload").onclick = () => {
+$("upload").onclick = async () => {
     const file = $("photo").files[0];
-    if (!file) return;
-    const img = new Image();
-    img.onload = () => {
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(1, 600 / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        photos.push({ src: canvas.toDataURL("image/jpeg", 0.7), text: $("caption").value });
-        if (!save("photos", photos)) alert("Storage is full. This photo will disappear after refresh.");
-        showPhotos();
-        $("photo").value = $("caption").value = "";
-    };
-    img.src = URL.createObjectURL(file);
-};
-
-const endpoint = "https://formspree.io/f/YOUR_ID";
-
-$("form").onsubmit = async e => {
-    e.preventDefault();
-    if (endpoint.includes("YOUR_ID")) {
-        $("status").textContent = "Contact form is not set up yet.";
+    if (!file) {
+        $("sent").textContent = "Choose a photo first.";
         return;
     }
-    try {
-        const res = await fetch(endpoint, { method: "POST", body: new FormData($("form")), headers: { Accept: "application/json" } });
-        if (!res.ok) throw new Error();
-        $("form").reset();
-        $("status").textContent = "Message sent. Thank you!";
-    } catch {
-        $("status").textContent = "Sending failed. Please try again.";
+    navigator.clipboard?.writeText($("caption").value).catch(() => {});
+    if (navigator.canShare?.({ files: [file] })) {
+        try {
+            await navigator.share({ files: [file] });
+            $("sent").textContent = `Send it to @${IG}, then paste the description.`;
+        } catch {
+            $("sent").textContent = "Sharing was not completed.";
+        }
+    } else {
+        $("sent").textContent = "Tap the DM link below, attach your photo, then paste the description.";
     }
 };
 
 render();
-showPhotos();
 
 if (location.hash.startsWith("#gift=")) {
     try {
