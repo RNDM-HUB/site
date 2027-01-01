@@ -6,6 +6,12 @@
 <title>Bloom Letters</title>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script&family=Great+Vibes&family=Caveat&family=Playfair+Display&family=Courier+Prime&family=Poppins&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 10px; border: 2px dashed #7b35c4; border-radius: 12px; }
+.choices strong { width: 100%; }
+.choices button { background: #fff; color: #4a0d5c; }
+.choices button.on { background: #7b35c4; color: #fff; }
+</style>
 </head>
 <body>
 <header>
@@ -44,21 +50,21 @@
             <input id="tag" maxlength="14" placeholder="Text on envelope">
             <input id="greet" placeholder="Greeting">
             <textarea id="msg" placeholder="Your message"></textarea>
+            <div class="choices">
+                <strong>Choose your font</strong>
+                <button data-font="Dancing Script" style="font-family:'Dancing Script'">Handwritten</button>
+                <button data-font="Great Vibes" style="font-family:'Great Vibes'">Script</button>
+                <button data-font="Caveat" style="font-family:'Caveat'">Marker</button>
+                <button data-font="Playfair Display" style="font-family:'Playfair Display'">Elegant</button>
+                <button data-font="Courier Prime" style="font-family:'Courier Prime'">Typewriter</button>
+                <button data-font="Poppins" style="font-family:'Poppins'">Modern</button>
+                <strong>Choose alignment</strong>
+                <button data-align="left">Left</button>
+                <button data-align="center">Center</button>
+                <button data-align="right">Right</button>
+                <button data-align="justify">Justify</button>
+            </div>
             <input id="sign" placeholder="Signature">
-            <select id="font">
-                <option value="Dancing Script">Font: Handwritten</option>
-                <option value="Great Vibes">Font: Script</option>
-                <option value="Caveat">Font: Marker</option>
-                <option value="Playfair Display">Font: Elegant</option>
-                <option value="Courier Prime">Font: Typewriter</option>
-                <option value="Poppins">Font: Modern</option>
-            </select>
-            <select id="align">
-                <option value="left">Align: Left</option>
-                <option value="center">Align: Center</option>
-                <option value="right">Align: Right</option>
-                <option value="justify">Align: Justify</option>
-            </select>
             <button id="fav">♥ Favorite</button>
             <button id="share">Copy gift link</button>
         </div>
@@ -83,7 +89,7 @@ const types = ["Rose", "Tulip", "Daisy", "Sunflower", "Sakura"];
 const themes = [
     ["Red", "Scarlet", "#d6134f", "#ff8fab", "#6a26a8"],
     ["Pink", "Blush", "#f0639a", "#ffd0e2", "#8e3b8f"],
-    ["Purple", "Violet", "#7b35c4", "#d9b8ff", "#4a127e"],
+    ["Purple", "Purple", "#7b35c4", "#d9b8ff", "#4a127e"],
     ["Blue", "Ocean", "#2f6fd6", "#b8d8ff", "#1c3f80"],
     ["Yellow", "Sunny", "#f4a900", "#ffe890", "#4f7a3a"],
     ["White", "Pearl", "#e8cfc0", "#ffffff", "#b06a88"],
@@ -144,4 +150,140 @@ function bouquet(d, label) {
             const u = 1 - t;
             const px = u * u * 200 + 2 * u * t * 200 + t * t * x;
             const py = u * u * 380 + 2 * u * t * y + t * t * y;
-            s +=
+            s += `<ellipse cx="${px}" cy="${py - 10}" rx="9" ry="11" fill="#8fb8a0"/><ellipse cx="${px}" cy="${py + 10}" rx="9" ry="11" fill="#5f8f74"/>`;
+        }
+    });
+    [[200, 118, 1, "ga"], [132, 150, .95, "gb"], [268, 150, .95, "gc"], [85, 215, .9, "gc"], [315, 215, .9, "gb"], [180, 196, 1.05, "gc"], [245, 210, 1.05, "ga"], [130, 248, 1, "ga"], [296, 268, .85, "gc"], [200, 272, 1.15, "gb"]].forEach(([x, y, size, g], k) => {
+        s += `<g transform="translate(${x} ${y}) scale(${size})"><g class="bloom" style="animation-delay:${k * .1}s">${flower(d.type, `url(#${g})`)}</g></g>`;
+    });
+    const left = "M30 225Q110 320 235 330Q205 420 218 450L180 450Q150 340 30 225Z";
+    const right = "M370 225Q290 320 165 330Q195 420 182 450L220 450Q250 340 370 225Z";
+    [left, right].forEach(path => {
+        s += `<path d="${path}" fill="url(#pl)" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 9"/>`;
+    });
+    s += `<path d="${left}${right}" fill="url(#dt)"/><path d="M180 440L220 440 262 525Q235 510 220 530Q200 510 180 530Q165 510 138 525Z" fill="url(#pd)"/>`;
+    s += `<g fill="url(#rb)" stroke="#8a6420"><path d="M192 440C170 470 190 490 150 530L172 524 176 538C205 500 190 475 205 445Z"/><path d="M208 440C232 470 212 492 252 528L230 524 228 538C197 500 212 475 195 445Z"/><path d="M200 438C165 395 112 405 128 440C142 468 182 455 200 438Z"/><path d="M200 438C235 395 288 405 272 440C258 468 218 455 200 438Z"/><rect x="185" y="426" width="30" height="24" rx="9"/></g>`;
+    s += `<g transform="translate(272 378) rotate(10)"><g class="env"><rect x="-48" y="-32" width="96" height="64" rx="6" fill="#fff8ef" stroke="#c9a14a" stroke-width="2"/><path d="M-47-30L0 6 47-30Z" fill="#fdeede" stroke="#c9a14a"/><circle cy="3" r="9" fill="#b0124a"/><text y="25" text-anchor="middle" font-size="13" fill="#6a1b4d">${label}</text></g></g></svg>`;
+    return s;
+}
+
+const cards = designs.map(d => `<button class="card" data-i="${d.i}"><img loading="lazy" decoding="async" width="400" height="540" alt="${d.name}" src="data:image/svg+xml,${encodeURIComponent(bouquet(d, ""))}"><span>${d.name}</span></button>`);
+
+function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
+}
+
+let favorites = load("favorites");
+let onlyFavs = false;
+let current = designs[0];
+let family = "Dancing Script";
+let side = "left";
+
+types.forEach(t => $("type").add(new Option(t)));
+themes.forEach(t => $("color").add(new Option(t[0])));
+
+function render() {
+    const q = $("search").value.toLowerCase();
+    const list = designs.filter(d => d.name.toLowerCase().includes(q) && (!$("type").value || d.type === $("type").value) && (!$("color").value || d.color === $("color").value) && (!onlyFavs || favorites.includes(d.i)));
+    $("grid").innerHTML = list.map(d => cards[d.i]).join("") || "<p>No bouquet found.</p>";
+}
+
+function update() {
+    const text = document.querySelector("#big text");
+    if (text) text.textContent = $("tag").value;
+    $("fav").textContent = favorites.includes(current.i) ? "♥ Saved" : "♡ Favorite";
+}
+
+function applyStyle() {
+    [document.querySelector(".scroll"), $("msg")].forEach(el => {
+        el.style.fontFamily = `"${family}", serif`;
+        el.style.textAlign = side;
+    });
+    document.querySelectorAll(".choices button").forEach(b => b.classList.toggle("on", b.dataset.font === family || b.dataset.align === side));
+}
+
+function openViewer(d) {
+    current = d;
+    $("name").textContent = d.name;
+    $("big").innerHTML = bouquet(d, "");
+    $("share").textContent = "Copy gift link";
+    update();
+    $("viewer").classList.add("show");
+}
+
+$("grid").onclick = e => {
+    const card = e.target.closest(".card");
+    if (card) openViewer(designs[card.dataset.i]);
+};
+["search", "type", "color"].forEach(id => $(id).oninput = render);
+$("favs").onclick = () => {
+    onlyFavs = !onlyFavs;
+    $("favs").classList.toggle("on", onlyFavs);
+    render();
+};
+$("random").onclick = () => openViewer(designs[Math.floor(Math.random() * designs.length)]);
+$("tag").oninput = update;
+document.querySelectorAll(".choices button").forEach(b => b.onclick = () => {
+    family = b.dataset.font || family;
+    side = b.dataset.align || side;
+    applyStyle();
+});
+$("fav").onclick = () => {
+    favorites = favorites.includes(current.i) ? favorites.filter(i => i !== current.i) : [...favorites, current.i];
+    try { localStorage.setItem("favorites", JSON.stringify(favorites)); } catch {}
+    update();
+    if (onlyFavs) render();
+};
+
+$("big").onclick = e => {
+    if (!e.target.closest(".env")) return;
+    $("outGreet").textContent = $("greet").value || "My dearest,";
+    $("outMsg").textContent = $("msg").value || "You deserve all the flowers in the world.";
+    $("outSign").textContent = $("sign").value || "-lover";
+    $("letter").classList.add("show");
+};
+
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => $(b.dataset.close).classList.remove("show"));
+
+async function run(data, Type) {
+    const stream = new Blob([data]).stream().pipeThrough(new Type("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+$("share").onclick = async () => {
+    const data = [current.i, $("tag").value, $("greet").value, $("msg").value, $("sign").value, family, side];
+    const bytes = await run(JSON.stringify(data), CompressionStream);
+    const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const url = `${location.href.split("#")[0]}#g=${code}`;
+    try {
+        await navigator.clipboard.writeText(url);
+        $("share").textContent = "Copied!";
+    } catch {
+        prompt("Copy this link:", url);
+    }
+};
+
+$("profile").href = `https://instagram.com/${IG}`;
+$("user").textContent = `@${IG}`;
+
+render();
+applyStyle();
+
+if (location.hash.startsWith("#g=")) {
+    const raw = atob(location.hash.slice(3).replace(/-/g, "+").replace(/_/g, "/"));
+    run(Uint8Array.from(raw, c => c.charCodeAt(0)), DecompressionStream).then(bytes => {
+        const [i, t, g, m, s, f, a] = JSON.parse(new TextDecoder().decode(bytes));
+        $("tag").value = t;
+        $("greet").value = g;
+        $("msg").value = m;
+        $("sign").value = s;
+        family = f;
+        side = a;
+        document.body.classList.add("gift");
+        openViewer(designs[i]);
+        applyStyle();
+    }).catch(() => alert("This gift link is incomplete or broken."));
+}
+</script>
+</body>
+</html>
